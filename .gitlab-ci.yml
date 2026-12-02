@@ -78,18 +78,30 @@ vulnerability_scan:
     - key: grype-db
       paths: [.cache/grype/db]
   script:
-    # Go-SDK from rules_go-Toolchain
     - export PATH="$(bazel run @rules_go//go -- env GOROOT 2>/dev/null)/bin:$PATH"
-    - rc=0
+    - export GOBIN="$CI_PROJECT_DIR/.cache/bin"
+    - found=0 failed=0
 
-    # 1. Run Go vulnerability check
-    - go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./... || rc=$?
+    # install tools (not go run: it turns every non-zero exit into 1)
+    - go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+    - go install "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}"
 
-    # 2. Scan the generated SBOM with Grype
-    - go run "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}" "sbom:sbom/${TOOL}.cdx.json" --config .grype.yaml || rc=$?
-    - exit $rc
+    # run govulncheck
+    - |
+      rc=0; "$GOBIN/govulncheck" ./... || rc=$?
+      case $rc in 0) ;; 3) found=1 ;; *) failed=1 ;; esac
 
-  allow_failure: true
+    # run grype
+    - |
+      rc=0; "$GOBIN/grype" "sbom:sbom/${TOOL}.cdx.json" --config .grype.yaml || rc=$?
+      case $rc in 0) ;; 2) found=1 ;; *) failed=1 ;; esac
+
+    - |
+      [ "$failed" -eq 0 ] || exit 1
+      [ "$found" -eq 0 ] || exit 2
+
+  allow_failure:
+    exit_codes: [2]
   tags:
     - k8s-mgit-bazel
 

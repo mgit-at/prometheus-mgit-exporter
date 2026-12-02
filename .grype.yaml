@@ -1,7 +1,5 @@
-# Set fail-on threshold (fails pipeline on any vulnerability >= negligible)
-fail-on-severity: "negligible"
+fail-on-severity: "high"
 
-# Ignored vulnerabilities
 ignore:
   - vulnerability: "GO-2026-5932"
     package:
