@@ -109,7 +109,7 @@ upload-sbom:
       set -eu
       up() {
         echo "Upload ${TOOL} $1 (latest=$2)"
-        curl -v --silent --show-error --fail -X POST "https://deps.mgit.at/api/v1/bom" \
+        curl --silent --show-error --fail -X POST "https://deps.mgit.at/api/v1/bom" \
           -H "X-Api-Key: ${DT_API_KEY}" \
           -F autoCreate=true -F projectName="$TOOL" -F projectVersion="$1" \
           -F parentName="prom-exporter" -F parentVersion="all" \
@@ -118,7 +118,7 @@ upload-sbom:
 
       up master false
 
-      code="$(curl -v --silent --show-error --output /dev/null -w '%{http_code}' --get \
+      code="$(curl --silent --show-error --output /dev/null -w '%{http_code}' --get \
         "https://deps.mgit.at/api/v1/project/lookup" \
         -H "X-Api-Key: ${DT_API_KEY}" \
         --data-urlencode "name=${TOOL}" \
