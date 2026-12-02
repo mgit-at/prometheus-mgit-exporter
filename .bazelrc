@@ -16,3 +16,6 @@ build --strip=never
 
 # display error output from tests
 test --test_output=errors --test_verbose_timeout_warnings
+
+# deb version from the git tag
+build --workspace_status_command=tools/workspace_status.sh
