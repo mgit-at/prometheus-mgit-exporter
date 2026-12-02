@@ -30,13 +30,13 @@ build:
 upload:
   stage: upload
   script:
+    - bazel build //:debian //:debian-arm64
     - upload-deb --config upload-deb.yaml
   artifacts:
     paths:
       - deb-out/*
-  only:
-    refs:
-      - master
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
   tags:
     - k8s-mgit-bazel
 
@@ -46,9 +46,8 @@ add:
     GIT_STRATEGY: none
   script:
     - ~/upload-deb.py
-  only:
-    refs:
-      - master
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
   after_script:
     - rm -r deb-out/
   needs:
@@ -65,8 +64,6 @@ sbom:
   artifacts:
     paths: [sbom/]
     expire_in: 30 days
-    reports:
-      dotenv: sbom/upload.env
   tags:
     - k8s-mgit-bazel
 
@@ -104,6 +101,7 @@ upload-sbom:
   needs: [sbom]
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
   script:
     - |
       set -eu
@@ -116,16 +114,8 @@ upload-sbom:
           --form-string isLatest="$2" -F bom=@"sbom/${TOOL}.cdx.json"
       }
 
-      up master false
-
-      code="$(curl --silent --show-error --output /dev/null -w '%{http_code}' --get \
-        "https://deps.mgit.at/api/v1/project/lookup" \
-        -H "X-Api-Key: ${DT_API_KEY}" \
-        --data-urlencode "name=${TOOL}" \
-        --data-urlencode "version=${SBOM_RELEASE_VERSION}")"
-
-      case "$code" in
-        404) up "$SBOM_RELEASE_VERSION" true ;;
-        200) echo "Version already exists, no release-upload" ;;
-        *)   echo "Dependency-Track lookup failed (HTTP $code)" >&2; exit 1 ;;
-      esac
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        up "$CI_COMMIT_TAG" true
+      else
+        up master false
+      fi

@@ -85,6 +85,13 @@ pkg_tar(
     },
 )
 
+genrule(
+    name = "deb_version",
+    outs = ["deb_version.txt"],
+    cmd = "sed -n 's/^STABLE_DEB_VERSION //p' bazel-out/stable-status.txt | grep . > $@ || echo 0.0.0 > $@",
+    stamp = True,
+)
+
 pkg_deb(
     name = "debian",
     architecture = "amd64",
@@ -109,7 +116,7 @@ pkg_deb(
         "repo:dpkg-trixie",
         "repo:dpkg-xenial",
     ],
-    version = "1.11.5",
+    version_file = ":deb_version",
     visibility = ["//visibility:public"],
 )
 
@@ -131,6 +138,6 @@ pkg_deb(
         "repo:dpkg-buster",
         "repo:dpkg-trixie",
     ],
-    version = "1.11.5",
+    version_file = ":deb_version",
     visibility = ["//visibility:public"],
 )

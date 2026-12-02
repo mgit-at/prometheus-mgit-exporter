@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 # Generates SBOM from the bazel binary.
-# The version comes from BUILD.bazel in role pkg_deb.
+# The version is the release tag vX.Y.Z; other pipelines use "master".
 set -euo pipefail
 
 TOOL="prometheus-mgit-exporter"
 TARGET="//:prometheus-mgit-exporter"
-BUILD_FILE="BUILD.bazel"
 CDX_VERSION="${CDX_VERSION:-v1.12.0}"
 
-VERSION="$(sed -n 's/.*version *= *"\([^"]*\)".*/\1/p' "$BUILD_FILE" | head -n1)"
-[[ -n "$VERSION" ]] || { echo "No version found in $BUILD_FILE" >&2; exit 1; }
+VERSION="${CI_COMMIT_TAG:-master}"
 
 GOROOT="$(bazel run @rules_go//go -- env GOROOT 2>/dev/null)"
 export PATH="${GOROOT}/bin:${PATH}"
@@ -21,4 +19,3 @@ bin="$(bazel info execution_root 2>/dev/null)/$(bazel cquery --output=files "$TA
 
 mkdir -p sbom
 cyclonedx-gomod bin -json -licenses -assert-licenses -std -version "$VERSION" -output "sbom/${TOOL}.cdx.json" "$bin"
-echo "SBOM_RELEASE_VERSION=${VERSION}" > sbom/upload.env
