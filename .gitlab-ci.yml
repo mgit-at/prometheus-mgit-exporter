@@ -111,9 +111,9 @@ upload-sbom:
         echo "Upload ${TOOL} $1 (latest=$2)"
         curl --silent --show-error --fail -X POST "https://deps.mgit.at/api/v1/bom" \
           -H "X-Api-Key: ${DT_API_KEY}" \
-          -F autoCreate=true -F projectName="$TOOL" -F projectVersion="$1" \
-          -F parentName="prom-exporter" -F parentVersion="all" \
-          -F isLatest="$2" -F bom=@"sbom/${TOOL}.cdx.json"
+          --form-string autoCreate=true --form-string projectName="$TOOL" --form-string projectVersion="$1" \
+          --form-string parentName="prom-exporter" --form-string parentVersion="all" \
+          --form-string isLatest="$2" -F bom=@"sbom/${TOOL}.cdx.json"
       }
 
       up master false
