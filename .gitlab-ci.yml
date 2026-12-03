@@ -8,6 +8,7 @@ stages:
   - sbom
   - scan
   - upload-sbom
+  - release-train
 
 variables:
   GOLANGCI_LINT_VERSION: 'v2.15.0-alpine'
@@ -149,3 +150,34 @@ upload-sbom:
       else
         up master false
       fi
+
+# Weekly schedule with RELEASE_TRAIN=true: tags the next patch version if
+# something that ends up in the package changed; the tag pipeline releases it.
+# Runs last, so only a green master gets tagged.
+release-train:
+  stage: release-train
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $RELEASE_TRAIN == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - |
+      set -eu
+      last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$CI_COMMIT_SHA")"
+      echo "$last" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "unexpected last tag ${last}" >&2; exit 1; }
+
+      if git diff --quiet "$last" "$CI_COMMIT_SHA" -- . \
+          ':!*.md' ':!*_test.go' ':!.gitlab-ci.yml' ':!.golangci.yml' ':!.grype.yaml' \
+          ':!renovate.json' ':!upload-deb.yaml' ':!tools/'; then
+        echo "nothing to release since ${last}"
+        exit 0
+      fi
+
+      next="${last%.*}.$((${last##*.} + 1))"
+      echo "Tag ${next} (changes since ${last}):"
+      git log --oneline --no-merges "${last}..${CI_COMMIT_SHA}"
+      git -c user.name="release-train" -c user.email="release-train@noreply.${CI_SERVER_HOST}" \
+        tag -a "$next" -m "release $next" "$CI_COMMIT_SHA"
+      git push "https://release-train:${RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "refs/tags/${next}"
+  tags:
+    - k8s-mgit-bazel
