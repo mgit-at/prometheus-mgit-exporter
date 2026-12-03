@@ -31,7 +31,7 @@ build:
 test:
   stage: test
   script:
-    - bazel test --keep_going //...
+    - bazel test --keep_going --build_tests_only //...
   tags:
     - k8s-mgit-bazel
 
