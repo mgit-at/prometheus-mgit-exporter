@@ -161,23 +161,33 @@ release-train:
   variables:
     GIT_DEPTH: 0
   script:
-    - |
-      set -eu
-      last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$CI_COMMIT_SHA")"
-      echo "$last" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "unexpected last tag ${last}" >&2; exit 1; }
-
-      if git diff --quiet "$last" "$CI_COMMIT_SHA" -- . \
-          ':!*.md' ':!*_test.go' ':!.gitlab-ci.yml' ':!.golangci.yml' ':!.grype.yaml' \
-          ':!renovate.json' ':!upload-deb.yaml' ':!tools/'; then
-        echo "nothing to release since ${last}"
-        exit 0
-      fi
-
-      next="${last%.*}.$((${last##*.} + 1))"
-      echo "Tag ${next} (changes since ${last}):"
-      git log --oneline --no-merges "${last}..${CI_COMMIT_SHA}"
-      git -c user.name="release-train" -c user.email="release-train@noreply.${CI_SERVER_HOST}" \
-        tag -a "$next" -m "release $next" "$CI_COMMIT_SHA"
-      git push "https://release-train:${RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "refs/tags/${next}"
+    - tools/release-tag.sh
   tags:
     - k8s-mgit-bazel
+
+# Daily schedule with SECURITY_GATE=true: if master fixes a critical or high
+# finding of the current release, release now instead of waiting for Monday.
+security-gate:
+  stage: release-train
+  image: debian:trixie-slim
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SECURITY_GATE == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  variables:
+    GIT_DEPTH: 0
+  id_tokens:
+    DT_ID_TOKEN:
+      aud: https://deps.mgit.at
+  before_script:
+    - apt-get update -qq && apt-get install -qq -y --no-install-recommends ca-certificates curl git jq > /dev/null
+  script:
+    - |
+      set -eu
+      token="$(tools/dt-token.sh prom-exporter-gate)"
+      fixed="$(DT_TOKEN="$token" tools/dt-fixed-on-master.sh "$TOOL")"
+      if [ -z "$fixed" ]; then
+        echo "no critical or high finding of the release is fixed on master"
+        exit 0
+      fi
+      echo "Fixed on master:"
+      echo "$fixed"
+      tools/release-tag.sh
