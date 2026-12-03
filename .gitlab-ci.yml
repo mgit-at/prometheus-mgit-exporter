@@ -107,9 +107,7 @@ vulnerability_scan:
 
 upload-sbom:
   stage: upload-sbom
-  image:
-    name: curlimages/curl:8.23.0
-    entrypoint: [""]
+  image: debian:trixie-slim
   needs: [sbom]
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -117,6 +115,8 @@ upload-sbom:
   id_tokens:
     DT_ID_TOKEN:
       aud: https://deps.mgit.at
+  before_script:
+    - apt-get update -qq && apt-get install -qq -y --no-install-recommends ca-certificates curl jq > /dev/null
   script:
     - |
       set -eu
@@ -137,6 +137,7 @@ upload-sbom:
 
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
         up "$CI_COMMIT_TAG" true
+        DT_TOKEN="$token" tools/dt-deactivate-old.sh "$TOOL" "$CI_COMMIT_TAG"
       else
         up master false
       fi
