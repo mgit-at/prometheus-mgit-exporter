@@ -2,6 +2,7 @@
 stages:
   - linter
   - build
+  - test
   - upload
   - add
   - sbom
@@ -24,6 +25,13 @@ build:
   stage: build
   script:
     - bazel build --keep_going //...
+  tags:
+    - k8s-mgit-bazel
+
+test:
+  stage: test
+  script:
+    - bazel test --keep_going --build_tests_only //...
   tags:
     - k8s-mgit-bazel
 
