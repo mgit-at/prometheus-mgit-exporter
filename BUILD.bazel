@@ -151,5 +151,6 @@ go_test(
     ],
     data = ["config.json"],
     embed = [":prometheus-mgit-exporter_lib"],
+    pure = "on",
     deps = ["@com_github_prometheus_client_golang//prometheus"],
 )
