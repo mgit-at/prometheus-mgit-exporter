@@ -114,13 +114,22 @@ upload-sbom:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+  id_tokens:
+    DT_ID_TOKEN:
+      aud: https://deps.mgit.at
   script:
     - |
       set -eu
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        token="$(tools/dt-token.sh prom-exporter-release)"
+      else
+        token="$(tools/dt-token.sh prom-exporter-master)"
+      fi
+
       up() {
         echo "Upload ${TOOL} $1 (latest=$2)"
         curl --silent --show-error --fail -X POST "https://deps.mgit.at/api/v1/bom" \
-          -H "X-Api-Key: ${DT_API_KEY}" \
+          -H "Authorization: Bearer ${token}" \
           --form-string autoCreate=true --form-string projectName="$TOOL" --form-string projectVersion="$1" \
           --form-string parentName="prom-exporter" --form-string parentVersion="all" \
           --form-string isLatest="$2" -F bom=@"sbom/${TOOL}.cdx.json"
