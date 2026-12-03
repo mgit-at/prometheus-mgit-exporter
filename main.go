@@ -58,23 +58,17 @@ type Config struct {
 	} `json:"crypt"`
 }
 
-func run() error {
-	flagConfig := flag.String("config", "config.json", "configuration file")
-	flag.Parse()
-	if flag.NArg() != 0 {
-		flag.Usage()
-		return fmt.Errorf("invalid number of arguments")
-	}
-
-	cfgFile, err := os.Open(*flagConfig)
+// run has no flag parsing so that tests can call it with their own config.
+func run(cfgPath string) error {
+	cfgFile, err := os.Open(cfgPath)
 	if err != nil {
-		return fmt.Errorf("failed to open config %q: %v", *flagConfig, err)
+		return fmt.Errorf("failed to open config %q: %v", cfgPath, err)
 	}
 	defer cfgFile.Close()
 
 	var cfg Config
 	if err := json.NewDecoder(cfgFile).Decode(&cfg); err != nil {
-		return fmt.Errorf("failed to decode config %q: %v", *flagConfig, err)
+		return fmt.Errorf("failed to decode config %q: %v", cfgPath, err)
 	}
 
 	if cfg.CertFile.Enable {
@@ -175,7 +169,15 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
+	flagConfig := flag.String("config", "config.json", "configuration file")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		flag.Usage()
+		log.Printf("Error: invalid number of arguments")
+		os.Exit(1)
+	}
+
+	if err := run(*flagConfig); err != nil {
 		log.Printf("Error: %v", err)
 		os.Exit(1)
 	}
