@@ -24,14 +24,20 @@ func TestExec(t *testing.T) {
 		}
 	}
 
-	// the script runs in a goroutine
+	waitForFile(t, marker)
+}
+
+// waitForFile waits for a file that an exec script creates: handleExec
+// answers before the script runs.
+func waitForFile(t *testing.T, path string) {
+	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		if _, err := os.Stat(marker); err == nil {
+		if _, err := os.Stat(path); err == nil {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("script did not run")
+			t.Fatalf("%s was not created", path)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

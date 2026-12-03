@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/pem"
 	"fmt"
+	"maps"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -44,7 +45,7 @@ func assertMetrics(t *testing.T, c prometheus.Collector, want map[string]float64
 	reg := prometheus.NewPedanticRegistry()
 	reg.MustRegister(c)
 	got := gather(t, reg)
-	if fmt.Sprint(got) != fmt.Sprint(want) {
+	if !maps.Equal(got, want) {
 		t.Errorf("metrics = %v, want %v", got, want)
 	}
 }

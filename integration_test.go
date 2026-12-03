@@ -107,15 +107,7 @@ func TestIntegration(t *testing.T) {
 	if code := get(t, base+"/exec/touch", errc, deadline); code != http.StatusOK {
 		t.Errorf("/exec/touch: status %d, want %d", code, http.StatusOK)
 	}
-	for {
-		if _, err := os.Stat(marker); err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("exec script did not run")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitForFile(t, marker)
 }
 
 // get returns the status code, or 0 while the server is not up yet; it fails
@@ -130,7 +122,7 @@ func get(t *testing.T, url string, errc <-chan error, deadline time.Time) int {
 	if time.Now().After(deadline) {
 		t.Fatalf("%s: no answer in time", url)
 	}
-	resp, err := http.Get(url) //nolint:gosec,noctx // test server on localhost
+	resp, err := http.Get(url)
 	if err != nil {
 		return 0
 	}
