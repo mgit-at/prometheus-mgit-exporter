@@ -19,8 +19,10 @@ master="$(printf '%s' "$json" | jq -er .uuid)"
 
 # suppressed findings (triaged as not affected) are left out by the API
 findings() {
-    printf '%s' "$1" | jq -r '.[] | select(.vulnerability.severity | ascii_upcase | . == "CRITICAL" or . == "HIGH")
-                              | "\(.vulnerability.vulnId) \(.component.name)"' | sort -u
+    printf '%s' "$1" | jq -r '
+        [.[] | select(.vulnerability.severity | ascii_upcase | . == "CRITICAL" or . == "HIGH")
+             | "\(.vulnerability.vulnId // error("vulnId missing")) \(.component.name // error("component.name missing"))"]
+        | unique | .[]'
 }
 json="$(dt --get "${api}/finding/project/${release}" --data-urlencode "pageSize=1000")"
 release_findings="$(findings "$json")"
