@@ -146,6 +146,20 @@ This is an example configuration file with all checks enabled:
       }
     }
 
+Releases
+--------
+
+Every Monday a scheduled pipeline tags the next patch version if anything that
+ends up in the package changed; a daily one does so early if master fixes a
+critical or high finding of the current release.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+A ``feat`` commit, or a breaking one (``!`` or ``BREAKING CHANGE:``), stops the
+automatic tagging: the job turns orange and the minor (``vX.Y.0``) or major
+(``vX.0.0``) release has to be tagged by hand. The weekly patch releases then
+continue from that tag. Changes to the configuration are ``feat`` if old
+configurations keep working, breaking otherwise.
+
 License
 -------
 

@@ -163,6 +163,9 @@ release-train:
     GIT_DEPTH: 0
   script:
     - tools/release-tag.sh
+  # exit 2: feat or breaking change, tag by hand
+  allow_failure:
+    exit_codes: [2]
   tags:
     - k8s-mgit-bazel
 
@@ -178,6 +181,9 @@ security-gate:
   id_tokens:
     DT_ID_TOKEN:
       aud: https://deps.mgit.at
+  # exit 2: feat or breaking change, tag by hand
+  allow_failure:
+    exit_codes: [2]
   before_script:
     - apt-get update -qq && apt-get install -qq -y --no-install-recommends ca-certificates curl git jq > /dev/null
   script:
