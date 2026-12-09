@@ -12,6 +12,7 @@ stages:
 
 variables:
   GOLANGCI_LINT_VERSION: 'v2.15.0-alpine'
+  DEBIAN_FRONTEND: noninteractive
   TOOL: prometheus-mgit-exporter
 
 lint:
