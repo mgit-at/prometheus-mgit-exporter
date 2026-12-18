@@ -526,7 +526,7 @@
         {
           "importpath": "github.com/mattn/go-zglob",
           "sha256": "c1185b35dffcbe7b49557070e3d9d78b96c655c949afa93514b83fcf50b88c73",
-          "version": "v0.0.8"
+          "version": "v0.0.9"
         },
         {
           "importpath": "github.com/pkg/errors",
