@@ -630,8 +630,8 @@
         },
         {
           "importpath": "modernc.org/libc",
-          "sha256": "ec4bce093af61e06a90aaebd5ea21cb0783368454ff92ee9441673e918260b31",
-          "version": "v1.83.2"
+          "sha256": "752eca46b54138dbeaee59d6c55f968db4f870f839cddfa1020cabf1f020ac4a",
+          "version": "v1.83.3"
         },
         {
           "importpath": "modernc.org/mathutil",
@@ -1551,7 +1551,7 @@
         {
           "importpath": "modernc.org/ccgo/v4",
           "sha256": "9d358e9c50981840e95fa463e57d5db887e3decdb0d65becea65f436c9a023e3",
-          "version": "v4.39.5"
+          "version": "v4.39.6"
         },
         {
           "importpath": "modernc.org/fileutil",
